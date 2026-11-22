@@ -73,8 +73,16 @@ The module therefore reads in two halves. The **front** is the newest days (`LAG
 read first, with the larger part of the time. Anything older becomes the **backlog**, read behind
 the front with what is left — never starved, never in the way. The backlog disappears from the
 cursor once it is read in full, and the run says so. Because a run reads roughly one page of each
-half, **how often the source runs is what sets the pace**: every 2 hours keeps the feed current
-with room to spare and clears a week of backlog in about three days.
+half, **how often the source runs is what sets the pace**: it runs hourly, which keeps the front on
+today and clears a week of backlog in a few days. Reading more per run is not available — a run
+lives inside one Tommos call, so `time_limit_seconds` cannot exceed 200.
+
+A day that was left part way keeps the **page to carry on from** (`fts2.next`, and `lag.next` for
+the backlog). That position is dropped only when the feed refuses the link itself — a 4xx that is
+not 429 — because such a link would strand the day for good. A timeout, a 429 or an error of the
+feed's own is the portal having a bad minute: the position is kept, since throwing it away makes a
+slow hour restart a four-page day, which is how a backlog stalls through the very guard meant to
+prevent stalling.
 
 Marks are kept under the keys `fts2` and `cf2`; the backlog lives in `fts2.lag`. An installation upgrading from v0.1.7 or earlier
 (which marked its progress under `fts` / `cf`) re-reads from `FTS_READ_FROM` / `CF_READ_FROM`, so
@@ -95,8 +103,15 @@ past its deadline, are skipped with a reason in the log.
 ```sh
 npm install
 pip install -r requirements.txt
-npx tommos-module check . --entry find.py
+npx tommos-module check . --entry find.py   # the gate: both canonical examples
+python3 tests/test_find.py                  # what the examples cannot say
 ```
+
+The examples serve one canned answer per URL, so they can never be wrong about the server —
+and the two faults that cost this module the most (a broken server-side filter, a well-formed
+empty package) are exactly server faults. `tests/test_find.py` stubs the one door to the feeds
+instead, so a test can make the portal slow, refuse a link, answer nothing, or go quiet for a
+week. Every test there stands for a fault that actually happened; its name says which.
 
 The example `examples/a-week-of-uk-tenders/` is a real one-week snapshot of both feeds (trimmed):
 two tier-1 open tenders are emitted (an ECMS buy and a Home Office testing DPS), two tier-3 awarded

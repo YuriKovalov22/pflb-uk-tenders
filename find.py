@@ -61,10 +61,10 @@ CF_STAGES = ("tender", "planning")
 # Measured 20 November 2026 on the day 10 November: the feed holds 407 notices that day, 83 of
 # them open (tender.status = active). `stages=tender` returned 8, and every one of the 8 carries
 # legalBasis 32014L0024 -- the old EU directive. All 71 open notices published under the
-# Procurement Act 2023 (legalBasis 2023/54) were missing, among them the one that gave this
-# away: "Electronic Committee Management System (ECMS)", Caerphilly, closing 11 December, which
-# the pond (which never filtered) had and the module never saw. Two independent developer
-# write-ups report the same fault. Since the Act commenced, 2023/54 is the overwhelming majority
+# Procurement Act 2023 (legalBasis 2023/54) were missing -- 348 of that day's 407 notices are
+# published under the new Act, so the filter hides most of the register. The fault was found by
+# comparing a filtered day against the unfiltered feed and the pond, not by missing one notice;
+# two independent developer write-ups report the same thing. Since the Act commenced, 2023/54 is the overwhelming majority
 # of the feed -- 348 of those 407 -- so the filter hides most of it. The whole window is read and
 # the sieve decides, which is what the pond always did.
 FTS_NO_STAGES = True
@@ -529,7 +529,7 @@ def _why_in_words(why):
                 "no faster next run")
     if "answered 5" in t:
         return f"the feed is unwell and answered an error of its own ({why})"
-    if "did not answer" in t:
+    if "did not answer" in t or "did not arrive" in t:
         return ("the feed did not answer this page in time; it is not asked again now, because "
                 "the service asks that a timeout be left alone for a few minutes")
     return f"this page could not be read ({why})"
