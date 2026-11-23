@@ -27,6 +27,10 @@ and its wording agree, with vetoes on neighbouring trades that borrow the word "
 - **Tier 2** — an IT/software code with quality-assurance / testing wording.
 - **Tier 3** — a software-testing phrase in a **non-IT** procurement (the widest match).
 
+Notices under the Procurement Act 2023 (most of Find a Tender since autumn 2026) name no main code:
+their codes are a plain list. When that list holds a single code, it is taken as the main one; when
+it holds several, the notice has no main code and is judged on all its codes and its wording.
+
 Vetoes (checked on the title, so a sector name never vetoes): construction / civil works,
 clinical & laboratory testing, security-only (penetration / cyber), licence & subscription buys,
 learning platforms, staffing-body CPVs, transparency/direct-award notices.

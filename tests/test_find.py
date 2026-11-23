@@ -68,6 +68,20 @@ def is_fts(url):
     return url.startswith(find.FTS_API)
 
 
+
+def new_act_notice(codes, title, description):
+    """A tender shaped as Find a Tender publishes under the Procurement Act 2023."""
+    return {
+        "ocid": "ocds-h6vhtk-test01", "id": "test01-1", "date": "2026-11-20T10:00:00Z",
+        "tag": ["compiled"],
+        "tender": {
+            "id": "test01", "title": title, "description": description, "status": "active",
+            "legalBasis": {"scheme": "UKLEG", "id": "2023/54"},
+            "items": [{"id": "1", "additionalClassifications":
+                       [{"scheme": "CPV", "id": c} for c in codes]}],
+        },
+    }
+
 def is_probe(url):
     """The liveness read: a whole week, one release wide (Find a Tender) or no stage (CF)."""
     return ("limit=1&" in url or url.endswith("limit=1")) if is_fts(url) \
@@ -334,6 +348,25 @@ class ModuleTest(unittest.TestCase):
         out = self.run_module(feed, {"fts2": {"through": "2026-11-11T00:00:00Z"},
                                      "cf2": "2026-11-11"})
         self.assertEqual(len(out["records"]), 1)
+
+    def test_a_new_act_notice_with_one_code_has_that_code_as_its_main(self):
+        """Procurement Act 2023 notices name no main code; their codes sit only in
+        items[].additionalClassifications. Measured 23.11: 86% of the feed. A notice carrying
+        the single code 72254 is a software testing procurement whatever its wording, and was
+        dropped because the rule for the main code never saw a main code."""
+        r = new_act_notice(["72254000"], "Secure Software Onboarding and Deployment Enablement RFI",
+                           "Market engagement on onboarding and deployment of software.")
+        self.assertEqual(find.main_cpv(r["tender"]), "72254000")
+        c = find.classify(r, "find-a-tender")
+        self.assertIsNotNone(c)
+        self.assertEqual(c["tier"], 1)
+
+    def test_a_new_act_notice_with_several_codes_names_no_main(self):
+        """Several codes come in no meaningful order (measured: 72254 was listed first in
+        three of fourteen such notices), so none of them is promoted to main."""
+        r = new_act_notice(["45310000", "72254000"], "Control and Automation", "Site works.")
+        self.assertEqual(find.main_cpv(r["tender"]), "")
+        self.assertIsNone(find.classify(r, "find-a-tender"))
 
     def test_a_run_with_no_time_left_reads_nothing_and_keeps_its_place(self):
         """The budget is a wall clock, not a wish: a page is never begun without time to

@@ -286,6 +286,17 @@ def main_cpv(t):
         ic = it.get("classification") or {}
         if ic.get("id"):
             return str(ic["id"])
+    # A notice under the Procurement Act 2023 (legalBasis 2023/54, ~86% of Find a Tender since
+    # autumn 2026) names no main code at all: its CPV codes sit only in
+    # items[].additionalClassifications, in no meaningful order. Without a main code the rule
+    # "main code 72254 -> tier 1" and the main-code veto never fire on it. When such a notice
+    # carries exactly ONE code, that code is its main code by any reading. When it carries
+    # several, none is taken: measured over the whole 2026 archive, taking the first one as main
+    # lost four notices (one of them open) and gained two; the one-code rule gains the same two
+    # and loses none.
+    codes = set(all_cpvs(t))
+    if len(codes) == 1:
+        return codes.pop()
     return ""
 
 
