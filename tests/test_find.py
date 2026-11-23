@@ -342,6 +342,20 @@ class ModuleTest(unittest.TestCase):
         self.assertTrue(any(k == "ocds-h6vhtk-06ab7a" and "not an open opportunity" in why
                             for k, why in self.log.skips))
 
+    def test_an_open_notice_whose_deadline_has_passed_is_put_aside(self):
+        """A feed keeps a notice 'active' until the award is published, months after bids
+        closed (Social Security Scotland's testing framework: deadline 18.06.2026, still
+        'active' in November). Such a notice is not an opportunity and is not taken."""
+        stale = json.loads(json.dumps(TENDER))
+        stale["tender"]["tenderPeriod"] = {"endDate": "2026-06-18T12:00:00+01:00"}
+        feed = Feed((lambda u: is_fts(u) and not is_probe(u),
+                     lambda u: Answer(u, 200, pkg([stale]))))
+        out = self.run_module(feed, {"fts2": {"through": "2026-11-11T00:00:00Z"},
+                                     "cf2": "2026-11-11"})
+        self.assertEqual(out["records"], [])
+        self.assertTrue(any(k == "ocds-h6vhtk-06857b" and "2026-06-18 has passed" in why
+                            for k, why in self.log.skips))
+
     def test_the_same_notice_on_two_pages_is_taken_once(self):
         feed = Feed((lambda u: is_fts(u) and not is_probe(u),
                      lambda u: Answer(u, 200, pkg([TENDER, TENDER]))))
