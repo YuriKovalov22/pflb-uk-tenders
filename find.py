@@ -743,6 +743,45 @@ def _read_fts_span(label, from_iso, to_iso, carried, now_day, records, seen, dea
     return through, carry_on, complete, scanned, on_theme
 
 
+# Notices sent again once, so a bid already on the board gets a field a later version adds. Tommos
+# updates a bid that comes again with the same source and key (MOD-01.1 item 7) and makes no second
+# deal. The cursor's "resent" list keeps each one to a single resend. 27 Nov 2026, Yuri's decision:
+# only Home Office Core Testing, to carry buyer.email (v0.1.15) onto its bid.
+RESEND = {"ocds-b5fd17-bb359a77-8892-420d-bc9d-a65b8b36bb3d": "2026-11-11"}
+
+
+def _resend_once(cursor, now_day, records, seen, deadline):
+    """Read each RESEND notice's day on Contracts Finder once and send that notice alone again."""
+    resent = set(cursor.get("resent") or [])
+    for ocid, day in RESEND.items():
+        if ocid in resent:
+            continue
+        if ocid in seen:                    # the ordinary read sent it this run already
+            resent.add(ocid)
+            continue
+        got, ok_all = [], True
+        for stage in CF_STAGES:
+            url = (f"{CF_API}?publishedFrom={day}&publishedTo={_day_after(day)}"
+                   f"&size={PAGE_LIMIT}&stages={stage}")
+            _s, _t, ok, _u, _r = _pull(url, "contracts-finder", now_day, got, set(), deadline,
+                                       label=" (one-off resend)")
+            ok_all = ok_all and ok
+            if any(r.get("key") == a_key(ocid) for r in got):
+                break
+        hit = [r for r in got if r.get("key") == a_key(ocid)]
+        if hit:
+            records.append(hit[0])
+            seen.add(ocid)
+            resent.add(ocid)
+            log.read(f"Contracts Finder, one-off resend of {ocid} (published {day})", 1)
+        elif ok_all:
+            resent.add(ocid)
+            log.warning(f"contracts-finder: the one-off resend found {ocid} no longer on {day} or no "
+                        f"longer open; it is not tried again")
+        # else: the feed did not answer in full; the resend waits for the next run
+    return sorted(resent)
+
+
 def find(context):
     now = context["now"]
     now_day = a_date(now)
@@ -874,7 +913,10 @@ def find(context):
     # window for good and the run still looked like a quiet day. Then it moved only on a perfect
     # read, which was safe but meant a feed having a bad week made no progress at all. Now each
     # day read in full is kept, and the day that failed is where tomorrow starts.
+    resent = _resend_once(cursor, now_day, records, seen, cf_deadline)
     moved = dict(cursor)
+    if resent:
+        moved["resent"] = resent
     moved.pop("fts", None)      # the old marks have done their one job -- pointing at the days
     moved.pop("cf", None)       # that had to be read again -- and are not carried any further
     was = (cursor.get("fts2") or {}).get("through") or ""

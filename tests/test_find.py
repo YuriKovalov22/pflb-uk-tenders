@@ -33,6 +33,10 @@ with open(os.path.join(ROOT, "examples", "a-week-of-uk-tenders", "fts-page.json"
     _EXAMPLE = json.load(fh)["releases"]
 # A real notice from the example: open, on theme, deadline in December.
 TENDER = next(r for r in _EXAMPLE if r["ocid"] == "ocds-h6vhtk-06857b")
+with open(os.path.join(ROOT, "examples", "a-week-of-uk-tenders", "cf-page.json"),
+          encoding="utf-8") as fh:
+    HOME_OFFICE = next(r for r in json.load(fh)["releases"]
+                       if r["ocid"] == "ocds-b5fd17-bb359a77-8892-420d-bc9d-a65b8b36bb3d")
 # A real notice that the sieve must put aside: the work is done, the contract awarded.
 AWARDED = next(r for r in _EXAMPLE if r["ocid"] == "ocds-h6vhtk-06ab7a")
 
@@ -364,6 +368,26 @@ class ModuleTest(unittest.TestCase):
         self.assertEqual(find.buyer_email(r), "QATProcurements@homeoffice.gov.uk")
         self.assertIsNone(find.buyer_email({"parties": [{"roles": ["buyer"],
                                                          "contactPoint": {"email": "not an email"}}]}))
+
+    def test_the_home_office_notice_is_sent_again_once_with_the_buyers_email(self):
+        day = lambda u: (not is_fts(u)) and "publishedFrom=2026-11-11&" in u and "stages=tender" in u
+        feed = Feed((day, lambda u: Answer(u, 200, pkg([HOME_OFFICE]))))
+        mark = {"fts2": {"through": "2026-11-12T00:00:00Z"}, "cf2": "2026-11-12"}
+        out = self.run_module(feed, mark)
+        sent = [r for r in out["records"] if r["key"] == HOME_OFFICE["ocid"]]
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0]["buyer"]["email"], "QATProcurements@homeoffice.gov.uk")
+        self.assertEqual(out["cursor"]["resent"], [HOME_OFFICE["ocid"]])
+        again = Feed((day, lambda u: Answer(u, 200, pkg([HOME_OFFICE]))))
+        out2 = self.run_module(again, out["cursor"])
+        self.assertFalse(any(r["key"] == HOME_OFFICE["ocid"] for r in out2["records"]))
+        self.assertFalse(any("publishedFrom=2026-11-11&" in u for u in again.asked))
+
+    def test_a_resend_the_feed_did_not_answer_waits_for_the_next_run(self):
+        day = lambda u: (not is_fts(u)) and "publishedFrom=2026-11-11&" in u
+        feed = Feed((day, lambda u: Answer(u, 503, "")))
+        out = self.run_module(feed, {"fts2": {"through": "2026-11-12T00:00:00Z"}, "cf2": "2026-11-12"})
+        self.assertNotIn(HOME_OFFICE["ocid"], out["cursor"].get("resent") or [])
 
     def test_an_open_notice_whose_deadline_has_passed_is_put_aside(self):
         """A feed keeps a notice 'active' until the award is published, months after bids
