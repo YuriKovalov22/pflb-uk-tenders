@@ -31,6 +31,10 @@ Notices under the Procurement Act 2023 (most of Find a Tender since autumn 2026)
 their codes are a plain list. When that list holds a single code, it is taken as the main one; when
 it holds several, the notice has no main code and is judged on all its codes and its wording.
 
+Each bid carries the buyer's email as the notice states it (`buyer.email`, the buyer party's
+`contactPoint.email`; a platform publishing for the buyer does not count). Tommos uses only its
+domain, to find the buyer's own site; the address may name an official and never becomes a contact.
+
 Vetoes (checked on the title, so a sector name never vetoes): construction / civil works,
 clinical & laboratory testing, security-only (penetration / cyber), licence & subscription buys,
 learning platforms, staffing-body CPVs, transparency/direct-award notices.

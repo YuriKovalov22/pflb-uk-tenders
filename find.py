@@ -355,6 +355,30 @@ def resolve_buyer(r):
     return raw or None
 
 
+EMAIL = re.compile(r"^[^@\s<>(),;:\"]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
+
+
+def buyer_email(r):
+    """The buyer's email as the notice states it: contactPoint.email of the party whose roles hold
+    "buyer" (a platform that publishes for it does not count), else of tender.procuringEntity.
+
+    Tommos keeps only its domain and reads it as the buyer's own site (BID-01.1 item 15); the
+    address may name an official, so it never becomes a contact here or there.
+    """
+    parties = r.get("parties") or []
+    plat = lambda n: any(p in (n or "").lower() for p in PLATFORMS)
+    pe_id = ((r.get("tender") or {}).get("procuringEntity") or {}).get("id")
+    buyer_id = (r.get("buyer") or {}).get("id")
+    ranked = ([p for p in parties if "buyer" in (p.get("roles") or []) and not plat(p.get("name"))]
+              + [p for p in parties if buyer_id and p.get("id") == buyer_id]
+              + [p for p in parties if pe_id and p.get("id") == pe_id])
+    for p in ranked:
+        e = ((p.get("contactPoint") or {}).get("email") or "").strip()
+        if e and len(e) <= 320 and EMAIL.match(e):
+            return e
+    return None
+
+
 def scrub_deadline(d):
     if not d or re.match(r"^\d{4}-01-01T00:00:00", d):
         return None
@@ -441,6 +465,7 @@ def classify(r, source):
         "date": r.get("date"),
         "stage": stage_of(r, t),
         "buyer": resolve_buyer(r),
+        "buyer_email": buyer_email(r),
         "title": title,
         "cpv": sorted(set(cs))[:40],
         "amount": amt,
@@ -482,7 +507,8 @@ def _to_bid(row, source):
         key=a_key(row["ocid"]),
         matched=_matched(row),
         title=row["title"] or "(untitled notice)",
-        buyer={"name": row["buyer"] or "Unknown buyer"},
+        buyer=dict({"name": row["buyer"] or "Unknown buyer"},
+                   **({"email": row["buyer_email"]} if row.get("buyer_email") else {})),
         source_url=row.get("source_url") or notice_url(source, row["ocid"]),
         country="GB",
         posted_date=row.get("date"),

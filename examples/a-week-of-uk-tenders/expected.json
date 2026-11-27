@@ -6,7 +6,8 @@
       "matched": "CPV 72254 software testing, or an IT/software procurement calling for software testing; testing is a line item, not the main subject: «• User acceptance testing support.»",
       "title": "Electronic Committee Management System (ECMS).",
       "buyer": {
-        "name": "Caerphilly County Borough Council"
+        "name": "Caerphilly County Borough Council",
+        "email": "hegarg@caerphilly.gov.uk"
       },
       "source_url": "https://www.find-tender.service.gov.uk/procurement/ocds-h6vhtk-06857b",
       "country": "GB",
@@ -32,7 +33,8 @@
       "matched": "CPV 72254 software testing, or an IT/software procurement calling for software testing: «The outcome of the tender shall see the Home Office award 2 Call-Off Contracts to two different suppliers to provide quality assurance, quality engineering and testing services for applications and systems acro…",
       "title": "Home Office Core Testing Capability Services (Lots 1 & 2)",
       "buyer": {
-        "name": "Home Office"
+        "name": "Home Office",
+        "email": "QATProcurements@homeoffice.gov.uk"
       },
       "source_url": "https://www.contractsfinder.service.gov.uk/Notice/5c37593d-e1a5-4c67-ad2f-26fbb963be45",
       "country": "GB",

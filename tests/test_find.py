@@ -342,6 +342,29 @@ class ModuleTest(unittest.TestCase):
         self.assertTrue(any(k == "ocds-h6vhtk-06ab7a" and "not an open opportunity" in why
                             for k, why in self.log.skips))
 
+    def test_the_buyers_email_goes_with_the_bid(self):
+        feed = Feed((lambda u: is_fts(u) and not is_probe(u), lambda u: Answer(u, 200, pkg([TENDER]))))
+        out = self.run_module(feed, {"fts2": {"through": "2026-11-11T00:00:00Z"}, "cf2": "2026-11-11"})
+        self.assertEqual(out["records"][0]["buyer"].get("email"), "hegarg@caerphilly.gov.uk")
+
+    def test_a_notice_with_no_buyer_email_sends_the_name_alone(self):
+        bare = json.loads(json.dumps(TENDER))
+        for p in bare.get("parties") or []:
+            (p.get("contactPoint") or {}).pop("email", None)
+        feed = Feed((lambda u: is_fts(u) and not is_probe(u), lambda u: Answer(u, 200, pkg([bare]))))
+        out = self.run_module(feed, {"fts2": {"through": "2026-11-11T00:00:00Z"}, "cf2": "2026-11-11"})
+        self.assertNotIn("email", out["records"][0]["buyer"])
+
+    def test_a_platform_publishing_for_the_buyer_gives_no_email(self):
+        r = {"parties": [
+            {"id": "p1", "name": "Delta eSourcing", "roles": ["buyer"],
+             "contactPoint": {"email": "help@delta-esourcing.com"}},
+            {"id": "b1", "name": "Home Office", "roles": ["buyer"],
+             "contactPoint": {"email": "QATProcurements@homeoffice.gov.uk"}}]}
+        self.assertEqual(find.buyer_email(r), "QATProcurements@homeoffice.gov.uk")
+        self.assertIsNone(find.buyer_email({"parties": [{"roles": ["buyer"],
+                                                         "contactPoint": {"email": "not an email"}}]}))
+
     def test_an_open_notice_whose_deadline_has_passed_is_put_aside(self):
         """A feed keeps a notice 'active' until the award is published, months after bids
         closed (Social Security Scotland's testing framework: deadline 18.06.2026, still

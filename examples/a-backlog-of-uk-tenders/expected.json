@@ -6,7 +6,8 @@
       "matched": "CPV 72254 software testing, or an IT/software procurement calling for software testing; testing is a line item, not the main subject: «• User acceptance testing support.»",
       "title": "Electronic Committee Management System (ECMS).",
       "buyer": {
-        "name": "Caerphilly County Borough Council"
+        "name": "Caerphilly County Borough Council",
+        "email": "hegarg@caerphilly.gov.uk"
       },
       "source_url": "https://www.find-tender.service.gov.uk/procurement/ocds-h6vhtk-06857b",
       "country": "GB",
